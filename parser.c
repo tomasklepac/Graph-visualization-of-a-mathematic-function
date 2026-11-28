@@ -3,33 +3,69 @@
 #include <string.h>
 #include "parser.h"
 
+/* Internal operator code for unary minus (never produced by the tokenizer) */
+#define UNARY_MINUS '~'
+
+/* Returns the precedence of an operator (higher binds tighter) */
+static int precedence(char op) {
+    switch (op) {
+        case '+': case '-': return 1;
+        case '*': case '/': return 2;
+        case UNARY_MINUS:   return 3;
+        case '^':           return 4;
+        default:            return 0;
+    }
+}
+
+/* Returns 1 if the operator is right-associative */
+static int is_right_assoc(char op) {
+    return op == '^' || op == UNARY_MINUS;
+}
+
 /* Converts a list of tokens from infix notation to postfix notation (RPN) */
 int to_postfix(Token tokens[], int token_count, Token output[]) {
     Token stack[64];
     int stack_top = -1, output_count = 0;
+    int expect_operand = 1; /* 1 if the next token must start an operand (so '+'/'-' is unary) */
 
     int i;
     for (i = 0; i < token_count; i++) {
         Token t = tokens[i];
 
+        /* Unary plus is ignored; unary minus becomes a prefix operator */
+        if (t.type == TOKEN_OPERATOR && expect_operand && (t.op == '+' || t.op == '-')) {
+            if (t.op == '-') {
+                t.op = UNARY_MINUS;
+                stack[++stack_top] = t;
+            }
+            continue;
+        }
+
         /* If the token is a constant or variable, add it directly to the output */
         if (t.type == TOKEN_CONSTANT || t.type == TOKEN_VARIABLE) {
             output[output_count++] = t;
+            expect_operand = 0;
         } 
         /* If the token is a function, push it onto the stack */
         else if (t.type == TOKEN_FUNCTION) {
             stack[++stack_top] = t;
+            expect_operand = 1;
         } 
         /* If the token is an operator, handle operator precedence */
         else if (t.type == TOKEN_OPERATOR) {
-            while (stack_top >= 0 && ((stack[stack_top].type == TOKEN_OPERATOR && strchr("^", t.op) == NULL) || (stack[stack_top].type == TOKEN_OPERATOR && strchr("^", t.op) != NULL && t.op != '^')) && stack[stack_top].op != '(') {
+            /* Pop operators with higher precedence (or equal precedence for left-associative operators) */
+            while (stack_top >= 0 && stack[stack_top].type == TOKEN_OPERATOR &&
+                   (precedence(stack[stack_top].op) > precedence(t.op) ||
+                    (precedence(stack[stack_top].op) == precedence(t.op) && !is_right_assoc(t.op)))) {
                 output[output_count++] = stack[stack_top--];
             }
             stack[++stack_top] = t;
+            expect_operand = 1;
         } 
         /* If the token is a left parenthesis, push it onto the stack */
         else if (t.op == '(') {
             stack[++stack_top] = t;
+            expect_operand = 1;
         } 
         /* If the token is a right parenthesis, pop until the matching left parenthesis is found */
         else if (t.op == ')') {
@@ -38,11 +74,15 @@ int to_postfix(Token tokens[], int token_count, Token output[]) {
             }
             if (stack_top >= 0 && stack[stack_top].op == '(') {
                 stack_top--; /* Remove the left parenthesis from the stack */
+            } else {
+                fprintf(stderr, "Mismatched parentheses\n");
+                return -1;
             }
             /* If a function is at the top of the stack, add it to the output */
             if (stack_top >= 0 && stack[stack_top].type == TOKEN_FUNCTION) {
                 output[output_count++] = stack[stack_top--];
             }
+            expect_operand = 0;
         }
     }
 
@@ -88,6 +128,19 @@ Expression* build_expression_tree(Token postfix[], int count) {
             node->type = NODE_VARIABLE;
             node->left = node->right = NULL;
         } 
+        /* Handle unary minus, which requires one operand */
+        else if (t.type == TOKEN_OPERATOR && t.op == UNARY_MINUS) {
+            node->type = NODE_OPERATOR;
+            node->op = '-';
+            node->right = NULL; /* evaluate_expression treats '-' without a right operand as negation */
+            if (stack_top >= 0) {
+                node->left = stack[stack_top--];
+            } else {
+                fprintf(stderr, "Operator '-' is missing an operand.\n");
+                free(node);
+                return NULL;
+            }
+        }
         /* Handle operators, which require two operands */
         else if (t.type == TOKEN_OPERATOR) {
             node->type = NODE_OPERATOR;
