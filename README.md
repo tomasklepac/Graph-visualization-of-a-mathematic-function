@@ -1,8 +1,8 @@
-# 📈 Function Graph Visualizer
+# Function Graph Visualizer
 
 A portable ANSI C console application that parses and visualizes mathematical functions of a single real variable. The output is a PostScript file (.ps) containing a graph of the given function.
 
-## 🚀 Features
+## Features
 
 - Parse mathematical expressions (including operations like `+`, `-`, `*`, `/`, `^` and functions like `sin`, `cos`, `log`).
 - Validate function syntax automatically.
@@ -10,7 +10,7 @@ A portable ANSI C console application that parses and visualizes mathematical fu
 - Allow optional specification of the x- and y-axis range.
 - Cross-platform support (Windows and Linux).
 
-## 🔧 Installation
+## Installation
 
 ### Build
 
@@ -22,7 +22,7 @@ A portable ANSI C console application that parses and visualizes mathematical fu
 
 This will produce the executable `graph.exe` (or `graph` on Linux) in the current directory.
 
-## 📜 Usage
+## Usage
 
 ```bash
 graph.exe <expression> <output_file> [<limits>]
@@ -58,7 +58,7 @@ If the `[<limits>]` argument is not provided, the default range `x ∈ [-10, 10]
 
 **Note**: Do not use spaces in the expression!
 
-## 🧠 Internals
+## Internals
 
 The application consists of multiple modules:
 
@@ -68,7 +68,7 @@ The application consists of multiple modules:
 - **Graph Generator**: Creates a smooth and scaled graph using PostScript commands.
 - **Main Program**: Handles command-line arguments and orchestrates all modules.
 
-## 📷 Output Examples
+## Output Examples
 
 | Expression | Limits | Example Output |
 |------------|--------|----------------|
@@ -77,7 +77,7 @@ The application consists of multiple modules:
 
 Generated graphs include axes, gridlines, and automatic scaling for better readability.
 
-## 📌 Future Improvements
+## Future Improvements
 
 - Support for user-defined functions.
 - Export graphs to other formats (SVG, PNG).
